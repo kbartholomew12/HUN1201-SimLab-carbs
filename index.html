@@ -1,0 +1,967 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Valencia Nutrition SimLab: Metabolism Manager</title>
+<style>
+  :root{
+    --cream:#fbf7ef;
+    --sand:#eadfcd;
+    --olive:#586b45;
+    --sage:#8fa37a;
+    --terracotta:#a9573f;
+    --charcoal:#2f2b27;
+    --white:#ffffff;
+    --gold:#b9872c;
+    --danger:#9d3f35;
+    --border:#cdbfa9;
+    --shadow:0 8px 24px rgba(47,43,39,.12);
+  }
+
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    font-family:Arial, Helvetica, sans-serif;
+    background:var(--cream);
+    color:var(--charcoal);
+    line-height:1.5;
+  }
+
+  header{
+    background:linear-gradient(135deg,var(--olive),#6f815c);
+    color:var(--white);
+    padding:1rem;
+    box-shadow:var(--shadow);
+  }
+
+  header .wrap{
+    max-width:1100px;
+    margin:auto;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:1rem;
+    flex-wrap:wrap;
+  }
+
+  .brand{
+    display:flex;
+    gap:.8rem;
+    align-items:center;
+  }
+
+  .brand-mark{
+    width:50px;
+    height:50px;
+    display:grid;
+    place-items:center;
+    border-radius:50%;
+    background:var(--cream);
+    color:var(--olive);
+    font-size:1.6rem;
+    font-weight:700;
+  }
+
+  h1,h2,h3{line-height:1.2}
+  h1{font-size:clamp(1.45rem,2vw,2rem);margin:.15rem 0}
+  h2{font-size:clamp(1.35rem,2.2vw,2rem)}
+  h3{font-size:1.15rem}
+  p{max-width:75ch}
+
+  .container{
+    max-width:1100px;
+    margin:1.25rem auto 3rem;
+    padding:0 1rem;
+  }
+
+  .screen{display:none}
+  .screen.active{display:block}
+
+  .panel{
+    background:var(--white);
+    border:1px solid var(--border);
+    border-radius:18px;
+    padding:1.25rem;
+    box-shadow:var(--shadow);
+    margin-bottom:1rem;
+  }
+
+  .hero{
+    display:grid;
+    grid-template-columns:1.2fr .8fr;
+    gap:1.25rem;
+    align-items:center;
+  }
+
+  .hero-art{
+    min-height:260px;
+    border-radius:16px;
+    background:
+      radial-gradient(circle at 20% 20%, rgba(255,255,255,.8), transparent 28%),
+      linear-gradient(135deg,var(--sage),var(--sand));
+    display:grid;
+    place-items:center;
+    font-size:5rem;
+  }
+
+  .button-row{
+    display:flex;
+    gap:.75rem;
+    flex-wrap:wrap;
+    margin-top:1rem;
+  }
+
+  button{
+    border:none;
+    border-radius:10px;
+    padding:.8rem 1rem;
+    font-size:1rem;
+    font-weight:700;
+    cursor:pointer;
+    transition:.2s ease;
+  }
+
+  button:hover{transform:translateY(-1px)}
+  button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+
+  .btn-primary{background:var(--terracotta);color:var(--white)}
+  .btn-secondary{background:var(--olive);color:var(--white)}
+  .btn-light{background:var(--sand);color:var(--charcoal)}
+  .btn-disabled{opacity:.5;cursor:not-allowed;transform:none}
+
+  .profile-grid{
+    display:grid;
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:.75rem;
+  }
+
+  .profile-item{
+    background:var(--cream);
+    border:1px solid var(--border);
+    border-radius:12px;
+    padding:.85rem;
+  }
+
+  .label{
+    display:block;
+    font-size:.8rem;
+    text-transform:uppercase;
+    letter-spacing:.04em;
+    color:#625a52;
+    margin-bottom:.25rem;
+  }
+
+  .value{font-weight:700}
+
+  .dashboard{
+    display:grid;
+    grid-template-columns:repeat(5,minmax(0,1fr));
+    gap:.75rem;
+    margin-top:1rem;
+  }
+
+  .meter-card{
+    background:var(--cream);
+    border:1px solid var(--border);
+    border-radius:12px;
+    padding:.8rem;
+  }
+
+  .meter-track{
+    height:14px;
+    background:#ddd6ca;
+    border-radius:999px;
+    overflow:hidden;
+    margin-top:.45rem;
+  }
+
+  .meter-fill{
+    height:100%;
+    width:50%;
+    background:var(--olive);
+    transition:width .5s ease, background .5s ease;
+  }
+
+  .meter-number{
+    font-size:.85rem;
+    margin-top:.35rem;
+    color:#5d554e;
+  }
+
+  .scene-head{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:1rem;
+    flex-wrap:wrap;
+    margin-bottom:1rem;
+  }
+
+  .time-pill{
+    display:inline-block;
+    background:var(--olive);
+    color:var(--white);
+    border-radius:999px;
+    padding:.35rem .75rem;
+    font-weight:700;
+  }
+
+  .progress{
+    height:10px;
+    background:#ddd6ca;
+    border-radius:999px;
+    overflow:hidden;
+    margin:1rem 0;
+  }
+
+  .progress > div{
+    height:100%;
+    background:var(--terracotta);
+    width:0%;
+    transition:width .4s ease;
+  }
+
+  .choice-grid{
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:1rem;
+  }
+
+  .choice-card{
+    border:2px solid var(--border);
+    border-radius:14px;
+    padding:1rem;
+    background:var(--white);
+    text-align:left;
+    min-height:150px;
+  }
+
+  .choice-card:hover{border-color:var(--terracotta)}
+  .choice-card.selected{
+    border-color:var(--olive);
+    background:#f1f5ed;
+  }
+
+  .choice-title{
+    display:flex;
+    align-items:center;
+    gap:.5rem;
+    font-size:1.08rem;
+    margin-bottom:.45rem;
+  }
+
+  .choice-desc{font-weight:400;color:#5d554e}
+
+  .organ-box{
+    display:none;
+    margin-top:1rem;
+    background:#eef3e8;
+    border-left:6px solid var(--olive);
+    padding:1rem;
+    border-radius:10px;
+  }
+
+  .organ-box.show{display:block}
+
+  .organ-title{
+    font-weight:700;
+    margin-bottom:.35rem;
+  }
+
+
+  .change-panel{
+    display:none;
+    margin-top:1rem;
+    background:#f8f3ea;
+    border:1px solid var(--border);
+    border-radius:14px;
+    padding:1rem;
+  }
+
+  .change-panel.show{display:block}
+
+  .change-grid{
+    display:grid;
+    grid-template-columns:repeat(5,minmax(0,1fr));
+    gap:.7rem;
+  }
+
+  .change-card{
+    background:var(--white);
+    border:1px solid var(--border);
+    border-radius:10px;
+    padding:.75rem;
+    text-align:center;
+  }
+
+  .change-values{
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    gap:.45rem;
+    margin-top:.35rem;
+    font-weight:700;
+  }
+
+  .change-arrow{color:#6a625b}
+  .change-up{color:var(--terracotta)}
+  .change-down{color:var(--olive)}
+  .change-same{color:#6a625b}
+
+  .reflection-box{
+    background:#fff9ee;
+    border:1px solid #d8c49c;
+    border-radius:12px;
+    padding:1rem;
+    margin-top:1rem;
+  }
+
+  .reflection-box label{
+    display:block;
+    font-weight:700;
+    margin-bottom:.4rem;
+  }
+
+  textarea,input[type="text"]{
+    width:100%;
+    min-height:90px;
+    border:1px solid #9b9186;
+    border-radius:10px;
+    padding:.75rem;
+    font:inherit;
+    background:#fff;
+  }
+
+  input[type="text"]{min-height:auto}
+
+  .timeline{
+    display:grid;
+    gap:.7rem;
+  }
+
+  .timeline-item{
+    border-left:5px solid var(--terracotta);
+    background:var(--cream);
+    padding:.75rem .9rem;
+    border-radius:8px;
+  }
+
+  .report-grid{
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:1rem;
+  }
+
+  .score-card{
+    background:var(--cream);
+    border:1px solid var(--border);
+    border-radius:12px;
+    padding:1rem;
+  }
+
+  .stars{font-size:1.25rem;letter-spacing:.08em}
+  .small{font-size:.9rem;color:#5d554e}
+  .notice{
+    background:#f6efe4;
+    border-left:5px solid var(--gold);
+    padding:.9rem 1rem;
+    border-radius:8px;
+  }
+
+  .sr-only{
+    position:absolute!important;
+    width:1px!important;
+    height:1px!important;
+    padding:0!important;
+    margin:-1px!important;
+    overflow:hidden!important;
+    clip:rect(0,0,0,0)!important;
+    white-space:nowrap!important;
+    border:0!important;
+  }
+
+  @media (max-width:850px){
+    .hero{grid-template-columns:1fr}
+    .dashboard{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .profile-grid{grid-template-columns:1fr 1fr}
+  }
+
+  @media (max-width:600px){
+    .choice-grid,.report-grid,.profile-grid{grid-template-columns:1fr}
+    .dashboard{grid-template-columns:1fr}
+    .change-grid{grid-template-columns:1fr 1fr}
+  }
+
+  @media print{
+    body{background:#fff}
+    header,.no-print,#welcomeScreen,#profileScreen,#simulationScreen{display:none!important}
+    #reportScreen{display:block!important}
+    .container{max-width:none;margin:0;padding:0}
+    .panel{box-shadow:none;border:1px solid #999;break-inside:avoid}
+    textarea{border:1px solid #777;min-height:110px}
+    .print-page-break{break-before:page}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">VS</div>
+      <div>
+        <h1>Valencia Nutrition SimLab</h1>
+        <div>Metabolism Manager: 24-Hour Glucose Challenge</div>
+      </div>
+    </div>
+    <div id="simIdHeader" aria-live="polite"></div>
+  </div>
+</header>
+
+<main class="container">
+  <section id="welcomeScreen" class="screen active" aria-labelledby="welcomeTitle">
+    <div class="panel hero">
+      <div>
+        <h2 id="welcomeTitle">Manage a living metabolism for one full day.</h2>
+        <p>You will make seven food and activity decisions for a virtual person. Each decision changes blood glucose, insulin demand, glycogen stores, hunger, and energy.</p>
+        <div class="notice">
+          Your goal is not to create a “perfect” day. Your goal is to understand cause and effect.
+        </div>
+        <div class="button-row">
+          <button class="btn-primary" id="startBtn">Start Simulation</button>
+        </div>
+      </div>
+      <div class="hero-art" aria-hidden="true">🧠🩸⚡</div>
+    </div>
+
+    <div class="panel">
+      <h3>What you will do</h3>
+      <p>Complete seven decision points, review organ feedback, and answer short reflection prompts. At the end, use the print button to save your personalized report as a PDF for Canvas.</p>
+    </div>
+  </section>
+
+  <section id="profileScreen" class="screen" aria-labelledby="profileTitle">
+    <div class="panel">
+      <h2 id="profileTitle">Meet Your Person</h2>
+      <div id="profileContent" class="profile-grid"></div>
+      <div class="button-row">
+        <button class="btn-light" id="regenerateBtn">Generate a Different Profile</button>
+        <button class="btn-primary" id="beginDayBtn">Begin the Day</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="simulationScreen" class="screen" aria-labelledby="sceneTitle">
+    <div class="panel">
+      <div class="scene-head">
+        <div>
+          <span class="time-pill" id="sceneTime"></span>
+          <h2 id="sceneTitle"></h2>
+        </div>
+        <div><strong>Decision <span id="sceneNumber">1</span> of 7</strong></div>
+      </div>
+
+      <div class="progress" aria-label="Simulation progress">
+        <div id="progressBar"></div>
+      </div>
+
+      <p id="scenePrompt"></p>
+
+      <div class="dashboard" aria-label="Current metabolism dashboard">
+        <div class="meter-card">
+          <strong>Blood Glucose</strong>
+          <div class="meter-track"><div id="glucoseFill" class="meter-fill"></div></div>
+          <div id="glucoseText" class="meter-number"></div>
+        </div>
+        <div class="meter-card">
+          <strong>Energy</strong>
+          <div class="meter-track"><div id="energyFill" class="meter-fill"></div></div>
+          <div id="energyText" class="meter-number"></div>
+        </div>
+        <div class="meter-card">
+          <strong>Hunger</strong>
+          <div class="meter-track"><div id="hungerFill" class="meter-fill"></div></div>
+          <div id="hungerText" class="meter-number"></div>
+        </div>
+        <div class="meter-card">
+          <strong>Liver Glycogen</strong>
+          <div class="meter-track"><div id="liverFill" class="meter-fill"></div></div>
+          <div id="liverText" class="meter-number"></div>
+        </div>
+        <div class="meter-card">
+          <strong>Muscle Glycogen</strong>
+          <div class="meter-track"><div id="muscleFill" class="meter-fill"></div></div>
+          <div id="muscleText" class="meter-number"></div>
+        </div>
+      </div>
+
+      <div id="choiceGrid" class="choice-grid" style="margin-top:1rem"></div>
+
+
+      <div id="changePanel" class="change-panel" aria-live="polite">
+        <h3 style="margin-top:0">What Changed?</h3>
+        <p class="small">Use this before-and-after snapshot to help explain your response.</p>
+        <div id="changeGrid" class="change-grid"></div>
+      </div>
+
+      <div id="organBox" class="organ-box" aria-live="polite">
+        <div class="organ-title" id="organTitle"></div>
+        <div id="organMessage"></div>
+      </div>
+
+      <div class="reflection-box">
+        <label for="quickReflection">Quick reflection: Why do you think your dashboard changed this way?</label>
+        <textarea id="quickReflection" maxlength="500" placeholder="Write 1–2 sentences."></textarea>
+      </div>
+
+      <div class="button-row">
+        <button class="btn-secondary btn-disabled" id="nextSceneBtn" disabled>Continue</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="reportScreen" class="screen" aria-labelledby="reportTitle">
+    <div class="panel">
+      <h2 id="reportTitle">Metabolism Report</h2>
+      <div class="profile-grid" id="reportProfile"></div>
+    </div>
+
+    <div class="panel">
+      <h3>End-of-Day Dashboard</h3>
+      <div class="report-grid" id="reportScores"></div>
+    </div>
+
+    <div class="panel">
+      <h3>Your Decision Timeline</h3>
+      <div id="reportTimeline" class="timeline"></div>
+    </div>
+
+    <div class="panel print-page-break">
+      <h3>Final Reflection</h3>
+      <p class="small">Complete these responses before saving the report as a PDF.</p>
+
+      <label for="studentName"><strong>Student name</strong></label>
+      <input type="text" id="studentName" placeholder="Enter your full name">
+
+      <div style="margin-top:1rem">
+        <label for="final1"><strong>1. Which decision caused the greatest change in your metabolism? Explain why.</strong></label>
+        <textarea id="final1"></textarea>
+      </div>
+
+      <div style="margin-top:1rem">
+        <label for="final2"><strong>2. Which organ responded the most during your day? Use evidence from your report.</strong></label>
+        <textarea id="final2"></textarea>
+      </div>
+
+      <div style="margin-top:1rem">
+        <label for="final3"><strong>3. If you replayed the simulation, what one decision would you change? Predict how that change would affect blood glucose, glycogen, or hunger.</strong></label>
+        <textarea id="final3"></textarea>
+      </div>
+
+      <div style="margin-top:1rem">
+        <label for="final4"><strong>4. What surprised you most about your metabolic profile?</strong></label>
+        <textarea id="final4"></textarea>
+      </div>
+
+      <div class="button-row no-print">
+        <button class="btn-primary" id="printBtn">Save Report as PDF</button>
+        <button class="btn-light" id="restartBtn">Restart Simulation</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+const profiles = [
+  {name:"Maya",age:19,role:"College student",goal:"Stay focused during two exams",challenge:"Only slept 5 hours",activity:"Moderate",budget:"$16"},
+  {name:"Jordan",age:28,role:"Night-shift nurse",goal:"Maintain steady energy through a 12-hour shift",challenge:"Irregular meal timing",activity:"High",budget:"$22"},
+  {name:"Luis",age:41,role:"Construction supervisor",goal:"Avoid an afternoon energy crash",challenge:"Limited break time",activity:"High",budget:"$18"},
+  {name:"Avery",age:67,role:"Retired volunteer",goal:"Support stable blood glucose",challenge:"Prediabetes risk",activity:"Light",budget:"$20"},
+  {name:"Riley",age:24,role:"Recreational soccer player",goal:"Fuel an evening game",challenge:"Busy class schedule",activity:"High",budget:"$17"},
+  {name:"Morgan",age:35,role:"Elementary teacher",goal:"Stay energized through the school day",challenge:"Forgot to pack lunch",activity:"Moderate",budget:"$15"}
+];
+
+const scenes = [
+  {
+    time:"7:00 AM",
+    title:"Morning Start",
+    prompt:"Your person is starting the day. Choose the first move.",
+    choices:[
+      {icon:"🥣",title:"Oatmeal, berries, and walnuts",desc:"High fiber, moderate carbohydrate, no added sugar",effects:{glucose:10,energy:14,hunger:-14,liver:10,muscle:4,insulin:1,fiber:3,sugar:0},organ:["Small Intestine","Fiber slows glucose absorption, so glucose rises more gradually."]},
+      {icon:"🥯",title:"Plain bagel",desc:"Refined starch with little fiber",effects:{glucose:24,energy:10,hunger:-7,liver:8,muscle:3,insulin:3,fiber:0,sugar:0},organ:["Pancreas","A rapid glucose rise creates a stronger insulin response."]},
+      {icon:"🍩",title:"Donut and sweetened coffee",desc:"Refined starch plus added sugar",effects:{glucose:32,energy:12,hunger:-6,liver:5,muscle:2,insulin:4,fiber:0,sugar:4},organ:["Pancreas","Added sugar and refined flour increase glucose quickly, so insulin demand rises."]},
+      {icon:"🚫",title:"Skip breakfast",desc:"No carbohydrate intake",effects:{glucose:-10,energy:-12,hunger:16,liver:-12,muscle:-2,insulin:0,fiber:0,sugar:0},organ:["Liver","I release stored glucose from glycogen to help maintain blood glucose."]}
+    ]
+  },
+  {
+    time:"10:15 AM",
+    title:"Midmorning Check",
+    prompt:"Hunger and focus are beginning to shift. Choose a snack or continue without one.",
+    choices:[
+      {icon:"🍎",title:"Apple with peanut butter",desc:"Natural sugar, fiber, and fat",effects:{glucose:9,energy:10,hunger:-12,liver:5,muscle:2,insulin:1,fiber:2,sugar:0},organ:["Small Intestine","Fiber slows the movement of glucose into the bloodstream."]},
+      {icon:"🥤",title:"Sugary energy drink",desc:"High added sugar and little satiety",effects:{glucose:29,energy:18,hunger:-3,liver:3,muscle:1,insulin:4,fiber:0,sugar:4},organ:["Pancreas","A large dose of liquid sugar increases glucose rapidly and requires more insulin."]},
+      {icon:"🥨",title:"Pretzels",desc:"Refined starch, low fiber",effects:{glucose:20,energy:9,hunger:-5,liver:6,muscle:2,insulin:3,fiber:0,sugar:0},organ:["Pancreas","Refined starch is digested quickly into glucose."]},
+      {icon:"⏭️",title:"Skip the snack",desc:"Wait until lunch",effects:{glucose:-8,energy:-9,hunger:12,liver:-8,muscle:-1,insulin:0,fiber:0,sugar:0},organ:["Liver","I continue breaking down glycogen to support blood glucose between meals."]}
+    ]
+  },
+  {
+    time:"12:45 PM",
+    title:"Lunch Decision",
+    prompt:"Choose a lunch that fits the day so far.",
+    choices:[
+      {icon:"🥗",title:"Bean and grain bowl",desc:"Beans, brown rice, vegetables, salsa",effects:{glucose:14,energy:18,hunger:-20,liver:12,muscle:6,insulin:2,fiber:4,sugar:0},organ:["Small Intestine","A mix of starch and fiber produces a steadier glucose response."]},
+      {icon:"🍕",title:"Two slices of cheese pizza",desc:"Refined crust with moderate fat",effects:{glucose:22,energy:14,hunger:-12,liver:8,muscle:4,insulin:3,fiber:1,sugar:0},organ:["Pancreas","The refined crust raises glucose, though fat slows digestion somewhat."]},
+      {icon:"🍟",title:"Burger, fries, and soda",desc:"Refined starch plus added sugar",effects:{glucose:34,energy:16,hunger:-14,liver:8,muscle:4,insulin:5,fiber:1,sugar:5},organ:["Pancreas","The soda and refined starch create a strong glucose and insulin response."]},
+      {icon:"🥪",title:"Whole-grain turkey sandwich",desc:"Whole grain bread, vegetables, and fruit",effects:{glucose:16,energy:16,hunger:-17,liver:10,muscle:5,insulin:2,fiber:3,sugar:0},organ:["Small Intestine","Whole grains and fruit fiber slow absorption and support satiety."]}
+    ]
+  },
+  {
+    time:"3:30 PM",
+    title:"Unexpected Event",
+    prompt:"A stressful task appears and your person has little time. Choose the response.",
+    choices:[
+      {icon:"🚶",title:"Take a 10-minute walk",desc:"Light activity and a mental reset",effects:{glucose:-8,energy:5,hunger:2,liver:-3,muscle:-5,insulin:0,fiber:0,sugar:0},organ:["Muscle","I use circulating glucose and some stored glycogen during movement."]},
+      {icon:"🍪",title:"Grab two cookies",desc:"Quick carbohydrate and added sugar",effects:{glucose:24,energy:10,hunger:-5,liver:2,muscle:1,insulin:4,fiber:0,sugar:4},organ:["Pancreas","The added sugar raises glucose quickly, increasing insulin demand."]},
+      {icon:"☕",title:"Coffee only",desc:"No meaningful carbohydrate",effects:{glucose:-2,energy:8,hunger:8,liver:-5,muscle:0,insulin:0,fiber:0,sugar:0},organ:["Liver","Without carbohydrate intake, I continue supporting blood glucose from glycogen."]},
+      {icon:"🧘",title:"Pause and breathe",desc:"Stress management without food",effects:{glucose:-3,energy:3,hunger:4,liver:-2,muscle:0,insulin:0,fiber:0,sugar:0},organ:["Brain","Lower stress may reduce the hormonal signals that can raise blood glucose."]}
+    ]
+  },
+  {
+    time:"5:30 PM",
+    title:"Activity Choice",
+    prompt:"There is time for one activity before dinner.",
+    choices:[
+      {icon:"🏃",title:"High-intensity workout",desc:"Uses substantial muscle glycogen",effects:{glucose:-12,energy:-7,hunger:14,liver:-5,muscle:-18,insulin:0,fiber:0,sugar:0},organ:["Muscle","I rely heavily on stored glycogen during high-intensity activity."]},
+      {icon:"🏋️",title:"Resistance training",desc:"Moderate use of muscle glycogen",effects:{glucose:-8,energy:-4,hunger:10,liver:-3,muscle:-12,insulin:0,fiber:0,sugar:0},organ:["Muscle","I use stored glycogen to support repeated muscle contractions."]},
+      {icon:"🚶",title:"Easy walk",desc:"Light activity",effects:{glucose:-5,energy:2,hunger:5,liver:-2,muscle:-4,insulin:0,fiber:0,sugar:0},organ:["Muscle","I use a modest amount of circulating glucose and glycogen."]},
+      {icon:"🛋️",title:"Rest",desc:"No planned activity",effects:{glucose:2,energy:4,hunger:5,liver:-1,muscle:0,insulin:0,fiber:0,sugar:0},organ:["Liver","I continue helping maintain blood glucose between meals."]}
+    ]
+  },
+  {
+    time:"7:00 PM",
+    title:"Dinner Decision",
+    prompt:"Choose dinner based on the day’s energy and glycogen needs.",
+    choices:[
+      {icon:"🍛",title:"Chicken, quinoa, and roasted vegetables",desc:"Whole-grain carbohydrate and fiber",effects:{glucose:15,energy:17,hunger:-21,liver:13,muscle:10,insulin:2,fiber:4,sugar:0},organ:["Liver","Some absorbed glucose helps rebuild glycogen stores."]},
+      {icon:"🍝",title:"Large bowl of white pasta",desc:"Large refined-starch portion",effects:{glucose:28,energy:16,hunger:-16,liver:11,muscle:8,insulin:4,fiber:1,sugar:0},organ:["Pancreas","A large refined-carbohydrate meal increases blood glucose and insulin demand."]},
+      {icon:"🥬",title:"Salad with grilled chicken only",desc:"Very low carbohydrate",effects:{glucose:-3,energy:9,hunger:-12,liver:-5,muscle:-3,insulin:0,fiber:2,sugar:0},organ:["Liver","With little carbohydrate available, glycogen replenishment is limited."]},
+      {icon:"🌮",title:"Black bean tacos with corn tortillas",desc:"Starch, fiber, and plant protein",effects:{glucose:17,energy:16,hunger:-19,liver:11,muscle:7,insulin:2,fiber:4,sugar:0},organ:["Small Intestine","Fiber from beans slows carbohydrate digestion and supports satiety."]}
+    ]
+  },
+  {
+    time:"9:30 PM",
+    title:"Evening Choice",
+    prompt:"Your person is deciding whether to have an evening snack.",
+    choices:[
+      {icon:"🍓",title:"Plain yogurt with berries",desc:"Natural sugar with protein",effects:{glucose:8,energy:6,hunger:-9,liver:4,muscle:2,insulin:1,fiber:1,sugar:0},organ:["Pancreas","A modest glucose rise requires a smaller insulin response."]},
+      {icon:"🍦",title:"Large ice cream sundae",desc:"High added sugar",effects:{glucose:30,energy:10,hunger:-10,liver:5,muscle:2,insulin:5,fiber:0,sugar:5},organ:["Pancreas","A large added-sugar load late in the day causes a strong insulin response."]},
+      {icon:"🍿",title:"Air-popped popcorn",desc:"Whole-grain carbohydrate with fiber",effects:{glucose:11,energy:6,hunger:-8,liver:5,muscle:2,insulin:1,fiber:2,sugar:0},organ:["Small Intestine","Whole-grain fiber slows glucose absorption and supports fullness."]},
+      {icon:"🌙",title:"No snack",desc:"Finish eating for the day",effects:{glucose:-5,energy:-2,hunger:5,liver:-4,muscle:0,insulin:0,fiber:0,sugar:0},organ:["Liver","Overnight, I will help maintain blood glucose by releasing stored glucose."]}
+    ]
+  }
+];
+
+let currentProfile = null;
+let currentScene = 0;
+let selectedChoice = null;
+let simId = "";
+let state = {
+  glucose:55,
+  energy:55,
+  hunger:35,
+  liver:70,
+  muscle:65,
+  insulinSpikes:0,
+  fiber:0,
+  addedSugar:0,
+  history:[]
+};
+
+const $ = id => document.getElementById(id);
+
+function showScreen(id){
+  document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
+  $(id).classList.add("active");
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+
+function makeSimId(){
+  const chars="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let out="MM-";
+  for(let i=0;i<8;i++) out += chars[Math.floor(Math.random()*chars.length)];
+  return out;
+}
+
+function randomProfile(){
+  currentProfile = profiles[Math.floor(Math.random()*profiles.length)];
+  simId = makeSimId();
+  $("simIdHeader").textContent = "Simulation ID: " + simId;
+  $("profileContent").innerHTML = [
+    ["Name",currentProfile.name],
+    ["Age",currentProfile.age],
+    ["Role",currentProfile.role],
+    ["Today's Goal",currentProfile.goal],
+    ["Challenge",currentProfile.challenge],
+    ["Activity",currentProfile.activity],
+    ["Budget",currentProfile.budget]
+  ].map(([a,b])=>`<div class="profile-item"><span class="label">${a}</span><span class="value">${b}</span></div>`).join("");
+}
+
+function clamp(n){return Math.max(0,Math.min(100,n))}
+
+function meterColor(v, inverse=false){
+  if(inverse){
+    if(v < 35) return "var(--olive)";
+    if(v < 70) return "var(--gold)";
+    return "var(--danger)";
+  }
+  if(v < 30) return "var(--danger)";
+  if(v < 60) return "var(--gold)";
+  return "var(--olive)";
+}
+
+function updateDashboard(){
+  const pairs=[
+    ["glucose",state.glucose,false],
+    ["energy",state.energy,false],
+    ["hunger",state.hunger,true],
+    ["liver",state.liver,false],
+    ["muscle",state.muscle,false]
+  ];
+  pairs.forEach(([id,val,inverse])=>{
+    $(id+"Fill").style.width = val+"%";
+    $(id+"Fill").style.background = meterColor(val,inverse);
+    $(id+"Text").textContent = Math.round(val)+" / 100";
+  });
+}
+
+function renderScene(){
+  selectedChoice=null;
+  $("nextSceneBtn").disabled=true;
+  $("nextSceneBtn").classList.add("btn-disabled");
+  $("quickReflection").value="";
+  $("organBox").classList.remove("show");
+  $("changePanel").classList.remove("show");
+
+  const scene=scenes[currentScene];
+  $("sceneTime").textContent=scene.time;
+  $("sceneTitle").textContent=scene.title;
+  $("scenePrompt").textContent=scene.prompt;
+  $("sceneNumber").textContent=currentScene+1;
+  $("progressBar").style.width=((currentScene)/scenes.length*100)+"%";
+
+  $("choiceGrid").innerHTML = scene.choices.map((c,i)=>`
+    <button class="choice-card" data-index="${i}" aria-pressed="false">
+      <div class="choice-title"><span aria-hidden="true">${c.icon}</span><span>${c.title}</span></div>
+      <div class="choice-desc">${c.desc}</div>
+    </button>
+  `).join("");
+
+  document.querySelectorAll(".choice-card").forEach(btn=>{
+    btn.addEventListener("click",()=>selectChoice(Number(btn.dataset.index),btn));
+  });
+  updateDashboard();
+}
+
+
+function changeClass(beforeVal, afterVal, inverse=false){
+  if(afterVal === beforeVal) return "change-same";
+  if(inverse){
+    return afterVal < beforeVal ? "change-down" : "change-up";
+  }
+  return afterVal > beforeVal ? "change-up" : "change-down";
+}
+
+function changeSymbol(beforeVal, afterVal){
+  if(afterVal > beforeVal) return "↑";
+  if(afterVal < beforeVal) return "↓";
+  return "→";
+}
+
+function renderChangePanel(before, after){
+  const items = [
+    ["Blood Glucose","glucose",false],
+    ["Energy","energy",false],
+    ["Hunger","hunger",true],
+    ["Liver Glycogen","liver",false],
+    ["Muscle Glycogen","muscle",false]
+  ];
+
+  $("changeGrid").innerHTML = items.map(([label,key,inverse]) => {
+    const cls = changeClass(before[key], after[key], inverse);
+    const symbol = changeSymbol(before[key], after[key]);
+    const delta = after[key] - before[key];
+    const deltaText = delta === 0 ? "no change" : `${delta > 0 ? "+" : ""}${delta}`;
+    return `
+      <div class="change-card">
+        <strong>${label}</strong>
+        <div class="change-values">
+          <span>${Math.round(before[key])}</span>
+          <span class="change-arrow">→</span>
+          <span class="${cls}">${Math.round(after[key])} ${symbol}</span>
+        </div>
+        <div class="small">${deltaText}</div>
+      </div>
+    `;
+  }).join("");
+
+  $("changePanel").classList.add("show");
+}
+
+function selectChoice(index,btn){
+  if(selectedChoice!==null) return;
+  selectedChoice=index;
+  document.querySelectorAll(".choice-card").forEach(b=>{
+    b.disabled=true;
+    b.setAttribute("aria-pressed","false");
+  });
+  btn.classList.add("selected");
+  btn.setAttribute("aria-pressed","true");
+
+  const choice=scenes[currentScene].choices[index];
+  const before={...state};
+  Object.entries(choice.effects).forEach(([k,v])=>{
+    if(["insulin","fiber","sugar"].includes(k)) return;
+    state[k]=clamp(state[k]+v);
+  });
+  state.insulinSpikes += choice.effects.insulin || 0;
+  state.fiber += choice.effects.fiber || 0;
+  state.addedSugar += choice.effects.sugar || 0;
+
+  const changeMagnitude = Math.abs(choice.effects.glucose)+Math.abs(choice.effects.energy)+Math.abs(choice.effects.hunger);
+  state.history.push({
+    scene:scenes[currentScene].title,
+    time:scenes[currentScene].time,
+    choice:choice.title,
+    organ:choice.organ[0],
+    organMessage:choice.organ[1],
+    reflection:"",
+    changeMagnitude,
+    before:{
+      glucose:before.glucose,
+      energy:before.energy,
+      hunger:before.hunger,
+      liver:before.liver,
+      muscle:before.muscle
+    },
+    after:{
+      glucose:state.glucose,
+      energy:state.energy,
+      hunger:state.hunger,
+      liver:state.liver,
+      muscle:state.muscle
+    }
+  });
+
+  renderChangePanel(before, state);
+
+  $("organTitle").textContent=choice.organ[0];
+  $("organMessage").textContent=choice.organ[1];
+  $("organBox").classList.add("show");
+  updateDashboard();
+
+  $("nextSceneBtn").disabled=false;
+  $("nextSceneBtn").classList.remove("btn-disabled");
+}
+
+function stars(score){
+  const n=Math.max(1,Math.min(5,Math.round(score/20)));
+  return "★".repeat(n)+"☆".repeat(5-n);
+}
+
+function generateReport(){
+  $("progressBar").style.width="100%";
+
+  const stability = clamp(100 - Math.abs(state.glucose-55) - state.insulinSpikes*3);
+  const energyConsistency = clamp(state.energy);
+  const fiberQuality = clamp(state.fiber*8);
+  const addedSugarScore = clamp(100 - state.addedSugar*9);
+  const glycogenScore = clamp((state.liver+state.muscle)/2);
+
+  $("reportProfile").innerHTML = [
+    ["Student","____________________________"],
+    ["Simulation ID",simId],
+    ["Assigned Person",currentProfile.name],
+    ["Role",currentProfile.role],
+    ["Goal",currentProfile.goal],
+    ["Challenge",currentProfile.challenge]
+  ].map(([a,b])=>`<div class="profile-item"><span class="label">${a}</span><span class="value">${b}</span></div>`).join("");
+
+  const scores=[
+    ["Blood Glucose Stability",stability],
+    ["Energy Consistency",energyConsistency],
+    ["Fiber Quality",fiberQuality],
+    ["Added Sugar Balance",addedSugarScore],
+    ["Glycogen Reserves",glycogenScore]
+  ];
+  $("reportScores").innerHTML=scores.map(([label,score])=>`
+    <div class="score-card">
+      <strong>${label}</strong>
+      <div class="stars" aria-label="${Math.round(score)} out of 100">${stars(score)}</div>
+      <div class="small">${Math.round(score)} / 100</div>
+    </div>
+  `).join("");
+
+  $("reportTimeline").innerHTML=state.history.map((h,i)=>`
+    <div class="timeline-item">
+      <strong>${i+1}. ${h.time} — ${h.scene}</strong><br>
+      <span>${h.choice}</span><br>
+      <span class="small"><strong>${h.organ}:</strong> ${h.organMessage}</span><br>
+      <span class="small"><strong>Before → After:</strong>
+        Glucose ${Math.round(h.before.glucose)} → ${Math.round(h.after.glucose)};
+        Energy ${Math.round(h.before.energy)} → ${Math.round(h.after.energy)};
+        Hunger ${Math.round(h.before.hunger)} → ${Math.round(h.after.hunger)};
+        Liver glycogen ${Math.round(h.before.liver)} → ${Math.round(h.after.liver)};
+        Muscle glycogen ${Math.round(h.before.muscle)} → ${Math.round(h.after.muscle)}
+      </span><br>
+      <span class="small"><strong>Your quick reflection:</strong> ${h.reflection || "No response entered."}</span>
+    </div>
+  `).join("");
+
+  showScreen("reportScreen");
+}
+
+$("startBtn").addEventListener("click",()=>{
+  randomProfile();
+  showScreen("profileScreen");
+});
+
+$("regenerateBtn").addEventListener("click",randomProfile);
+
+$("beginDayBtn").addEventListener("click",()=>{
+  currentScene=0;
+  state={glucose:55,energy:55,hunger:35,liver:70,muscle:65,insulinSpikes:0,fiber:0,addedSugar:0,history:[]};
+  showScreen("simulationScreen");
+  renderScene();
+});
+
+$("nextSceneBtn").addEventListener("click",()=>{
+  if(selectedChoice===null) return;
+  const idx=state.history.length-1;
+  state.history[idx].reflection=$("quickReflection").value.trim();
+  currentScene++;
+  if(currentScene<scenes.length){
+    renderScene();
+  }else{
+    generateReport();
+  }
+});
+
+$("printBtn").addEventListener("click",()=>{
+  const name=$("studentName").value.trim();
+  if(!name){
+    alert("Please enter your name before saving the report.");
+    $("studentName").focus();
+    return;
+  }
+  const firstProfileItem = $("reportProfile").querySelector(".profile-item .value");
+  if(firstProfileItem) firstProfileItem.textContent=name;
+  window.print();
+});
+
+$("restartBtn").addEventListener("click",()=>{
+  location.reload();
+});
+</script>
+</body>
+</html>
