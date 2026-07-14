@@ -423,7 +423,7 @@
     <div class="panel hero">
       <div>
         <h2 id="welcomeTitle">Manage a living metabolism for one full day.</h2>
-        <p>You will make seven food and activity decisions for a virtual person. Each decision changes blood glucose, insulin demand, glycogen stores, hunger, and energy.</p>
+        <p>You will receive a randomized case file and make seven food and activity decisions for a virtual person. Each decision changes blood glucose, insulin demand, glycogen stores, hunger, and energy.</p>
         <div class="notice">
           Your goal is not to create a “perfect” day. Your goal is to understand cause and effect.
         </div>
@@ -445,7 +445,7 @@
       <h2 id="profileTitle">Meet Your Person</h2>
       <div id="profileContent" class="profile-grid"></div>
       <div class="button-row">
-        <button class="btn-light" id="regenerateBtn">Generate a Different Profile</button>
+        <button class="btn-light" id="regenerateBtn">Generate a Different Case File</button>
         <button class="btn-primary" id="beginDayBtn">Begin the Day</button>
       </div>
     </div>
@@ -586,44 +586,76 @@ const profiles = [
   {name:"Morgan",age:35,role:"Elementary teacher",goal:"Stay energized through the school day",challenge:"Forgot to pack lunch",activity:"Moderate",budget:"$15"}
 ];
 
-const scenes = [
+const choicePools = {
+  breakfast: [
+    {icon:"🥣",title:"Steel-cut oats, berries, and walnuts",desc:"High fiber, moderate carbohydrate, no added sugar",effects:{glucose:10,energy:14,hunger:-14,liver:10,muscle:4,insulin:1,fiber:3,sugar:0},organ:["Small Intestine","Fiber slows glucose absorption, so glucose rises more gradually."],audiences:["Older adult","College student","Elementary teacher"]},
+    {icon:"🥛",title:"Greek yogurt parfait with fruit and granola",desc:"Natural sugar with protein and moderate fiber",effects:{glucose:13,energy:14,hunger:-13,liver:8,muscle:4,insulin:2,fiber:2,sugar:1},organ:["Pancreas","Protein and fiber moderate the glucose response compared with a sugary breakfast alone."],audiences:["College student","Night-shift nurse","Recreational soccer player"]},
+    {icon:"🌯",title:"Breakfast burrito with eggs, beans, and tortilla",desc:"Starch, fiber, and protein",effects:{glucose:16,energy:17,hunger:-18,liver:11,muscle:6,insulin:2,fiber:3,sugar:0},organ:["Liver","Absorbed glucose helps refill glycogen while fiber slows digestion."],audiences:["Construction supervisor","Night-shift nurse","Recreational soccer player"]},
+    {icon:"🍞",title:"Whole-grain toast with peanut butter and banana",desc:"Whole grain, natural sugar, and fat",effects:{glucose:14,energy:15,hunger:-15,liver:10,muscle:5,insulin:2,fiber:3,sugar:0},organ:["Small Intestine","Whole-grain and fruit fiber slow carbohydrate absorption."],audiences:["Elementary teacher","College student","Older adult"]},
+    {icon:"🥯",title:"Plain bagel",desc:"Large refined-starch portion with little fiber",effects:{glucose:24,energy:10,hunger:-7,liver:8,muscle:3,insulin:3,fiber:0,sugar:0},organ:["Pancreas","A rapid glucose rise creates a stronger insulin response."],audiences:["College student","Night-shift nurse"]},
+    {icon:"🥞",title:"Pancakes with syrup",desc:"Refined starch plus added sugar",effects:{glucose:31,energy:13,hunger:-7,liver:6,muscle:3,insulin:4,fiber:0,sugar:4},organ:["Pancreas","Refined flour and syrup cause glucose to rise quickly."],audiences:["Elementary teacher","College student"]},
+    {icon:"🥤",title:"Fruit smoothie made with juice",desc:"Natural sugar but little intact fiber",effects:{glucose:25,energy:13,hunger:-6,liver:7,muscle:3,insulin:3,fiber:1,sugar:0},organ:["Small Intestine","Blending and juice reduce the slowing effect of intact fiber."],audiences:["Recreational soccer player","College student"]},
+    {icon:"🍩",title:"Donut and sweetened coffee",desc:"Refined starch plus added sugar",effects:{glucose:32,energy:12,hunger:-6,liver:5,muscle:2,insulin:4,fiber:0,sugar:4},organ:["Pancreas","Added sugar and refined flour increase glucose quickly, so insulin demand rises."],audiences:["Night-shift nurse","Construction supervisor","College student"]},
+    {icon:"🍳",title:"Eggs with one slice of whole-grain toast",desc:"Lower carbohydrate with some whole grain",effects:{glucose:8,energy:12,hunger:-15,liver:5,muscle:2,insulin:1,fiber:1,sugar:0},organ:["Liver","A smaller amount of carbohydrate produces a modest glucose rise and limited glycogen refill."],audiences:["Older adult","Elementary teacher"]},
+    {icon:"🚫",title:"Skip breakfast",desc:"No carbohydrate intake",effects:{glucose:-10,energy:-12,hunger:16,liver:-12,muscle:-2,insulin:0,fiber:0,sugar:0},organ:["Liver","I release stored glucose from glycogen to help maintain blood glucose."],audiences:["College student","Night-shift nurse","Construction supervisor"]}
+  ],
+  snack: [
+    {icon:"🍎",title:"Apple with peanut butter",desc:"Natural sugar, fiber, and fat",effects:{glucose:9,energy:10,hunger:-12,liver:5,muscle:2,insulin:1,fiber:2,sugar:0},organ:["Small Intestine","Fiber slows the movement of glucose into the bloodstream."]},
+    {icon:"🍌",title:"Banana",desc:"Natural sugar with some fiber",effects:{glucose:14,energy:11,hunger:-8,liver:6,muscle:3,insulin:2,fiber:1,sugar:0},organ:["Pancreas","Natural sugar raises glucose, while fiber moderates the response."]},
+    {icon:"🥜",title:"Trail mix with nuts and dried fruit",desc:"Natural sugar, fat, and some fiber",effects:{glucose:12,energy:12,hunger:-12,liver:5,muscle:2,insulin:1,fiber:2,sugar:1},organ:["Small Intestine","Fat and fiber slow digestion and support longer satiety."]},
+    {icon:"🥤",title:"Sugary energy drink",desc:"High added sugar and little satiety",effects:{glucose:29,energy:18,hunger:-3,liver:3,muscle:1,insulin:4,fiber:0,sugar:4},organ:["Pancreas","A large dose of liquid sugar increases glucose rapidly and requires more insulin."]},
+    {icon:"🥨",title:"Pretzels",desc:"Refined starch, low fiber",effects:{glucose:20,energy:9,hunger:-5,liver:6,muscle:2,insulin:3,fiber:0,sugar:0},organ:["Pancreas","Refined starch is digested quickly into glucose."]},
+    {icon:"🍿",title:"Air-popped popcorn",desc:"Whole-grain carbohydrate with fiber",effects:{glucose:10,energy:8,hunger:-10,liver:5,muscle:2,insulin:1,fiber:2,sugar:0},organ:["Small Intestine","Whole-grain fiber slows absorption and supports fullness."]},
+    {icon:"🍪",title:"Two sandwich cookies",desc:"Added sugar and refined starch",effects:{glucose:24,energy:10,hunger:-5,liver:3,muscle:1,insulin:4,fiber:0,sugar:4},organ:["Pancreas","Added sugar and refined flour produce a quick glucose rise."]},
+    {icon:"🥣",title:"Plain yogurt with berries",desc:"Natural sugar with protein",effects:{glucose:8,energy:9,hunger:-11,liver:4,muscle:2,insulin:1,fiber:1,sugar:0},organ:["Pancreas","Protein helps moderate the glucose response and supports satiety."]},
+    {icon:"⏭️",title:"Skip the snack",desc:"Wait until lunch",effects:{glucose:-8,energy:-9,hunger:12,liver:-8,muscle:-1,insulin:0,fiber:0,sugar:0},organ:["Liver","I continue breaking down glycogen to support blood glucose between meals."]}
+  ],
+  lunch: [
+    {icon:"🥗",title:"Bean and brown rice bowl",desc:"Beans, whole grain, vegetables, and salsa",effects:{glucose:14,energy:18,hunger:-20,liver:12,muscle:6,insulin:2,fiber:4,sugar:0},organ:["Small Intestine","A mix of starch and fiber produces a steadier glucose response."]},
+    {icon:"🥪",title:"Whole-grain turkey sandwich with fruit",desc:"Whole grain, vegetables, and natural sugar",effects:{glucose:16,energy:16,hunger:-17,liver:10,muscle:5,insulin:2,fiber:3,sugar:0},organ:["Small Intestine","Whole grains and fruit fiber slow absorption and support satiety."]},
+    {icon:"🍣",title:"Sushi roll with edamame",desc:"Refined rice with fiber and protein from edamame",effects:{glucose:20,energy:16,hunger:-15,liver:10,muscle:5,insulin:3,fiber:2,sugar:1},organ:["Pancreas","White rice raises glucose more quickly, but edamame adds fiber and protein."]},
+    {icon:"🍕",title:"Two slices of cheese pizza",desc:"Refined crust with moderate fat",effects:{glucose:22,energy:14,hunger:-12,liver:8,muscle:4,insulin:3,fiber:1,sugar:0},organ:["Pancreas","The refined crust raises glucose, though fat slows digestion somewhat."]},
+    {icon:"🍔",title:"Burger, fries, and soda",desc:"Refined starch plus added sugar",effects:{glucose:34,energy:16,hunger:-14,liver:8,muscle:4,insulin:5,fiber:1,sugar:5},organ:["Pancreas","The soda and refined starch create a strong glucose and insulin response."]},
+    {icon:"🥙",title:"Mediterranean pita with hummus and vegetables",desc:"Starch with legumes and vegetables",effects:{glucose:15,energy:16,hunger:-18,liver:10,muscle:5,insulin:2,fiber:4,sugar:0},organ:["Small Intestine","Fiber from hummus and vegetables slows digestion and improves satiety."]},
+    {icon:"🍜",title:"Instant ramen",desc:"Refined noodles with little fiber",effects:{glucose:25,energy:13,hunger:-10,liver:9,muscle:4,insulin:4,fiber:0,sugar:0},organ:["Pancreas","Refined noodles are digested quickly and create a larger glucose rise."]},
+    {icon:"🥔",title:"Loaded baked potato with beans and vegetables",desc:"Starch, resistant starch, and fiber",effects:{glucose:17,energy:17,hunger:-19,liver:11,muscle:6,insulin:2,fiber:4,sugar:0},organ:["Small Intestine","Fiber and resistant starch slow digestion and support a steadier response."]}
+  ],
+  activity: [
+    {icon:"🏃",title:"High-intensity interval workout",desc:"Uses substantial muscle glycogen",effects:{glucose:-12,energy:-7,hunger:14,liver:-5,muscle:-18,insulin:0,fiber:0,sugar:0},organ:["Muscle","I rely heavily on stored glycogen during high-intensity activity."],audiences:["Recreational soccer player","Construction supervisor"]},
+    {icon:"🏋️",title:"Resistance training",desc:"Moderate use of muscle glycogen",effects:{glucose:-8,energy:-4,hunger:10,liver:-3,muscle:-12,insulin:0,fiber:0,sugar:0},organ:["Muscle","I use stored glycogen to support repeated muscle contractions."],audiences:["Recreational soccer player","Construction supervisor"]},
+    {icon:"🚶",title:"Brisk 30-minute walk",desc:"Light-to-moderate activity",effects:{glucose:-6,energy:3,hunger:5,liver:-2,muscle:-6,insulin:0,fiber:0,sugar:0},organ:["Muscle","I use circulating glucose and a modest amount of glycogen."],audiences:["Older adult","Elementary teacher","College student"]},
+    {icon:"🚲",title:"Bike ride",desc:"Moderate aerobic activity",effects:{glucose:-9,energy:-2,hunger:9,liver:-4,muscle:-10,insulin:0,fiber:0,sugar:0},organ:["Muscle","I draw on circulating glucose and stored glycogen to sustain activity."],audiences:["Recreational soccer player","College student"]},
+    {icon:"🧹",title:"Clean the house for 45 minutes",desc:"Non-exercise activity",effects:{glucose:-4,energy:1,hunger:4,liver:-2,muscle:-3,insulin:0,fiber:0,sugar:0},organ:["Muscle","Even everyday movement uses some circulating glucose."],audiences:["Older adult","Elementary teacher","Night-shift nurse"]},
+    {icon:"🧘",title:"Yoga session",desc:"Low-intensity movement and stress reduction",effects:{glucose:-3,energy:4,hunger:3,liver:-1,muscle:-2,insulin:0,fiber:0,sugar:0},organ:["Brain","Lower stress can reduce hormonal signals that raise blood glucose."],audiences:["Elementary teacher","College student","Older adult"]},
+    {icon:"⚽",title:"Recreational sports game",desc:"Intermittent high-intensity activity",effects:{glucose:-11,energy:-6,hunger:13,liver:-4,muscle:-16,insulin:0,fiber:0,sugar:0},organ:["Muscle","Short bursts of activity rely strongly on muscle glycogen."],audiences:["Recreational soccer player","College student"]},
+    {icon:"🛋️",title:"Rest and watch television",desc:"No planned activity",effects:{glucose:2,energy:4,hunger:5,liver:-1,muscle:0,insulin:0,fiber:0,sugar:0},organ:["Liver","I continue helping maintain blood glucose between meals."],audiences:["All"]}
+  ],
+  dinner: [
+    {icon:"🍛",title:"Chicken, quinoa, and roasted vegetables",desc:"Whole-grain carbohydrate and fiber",effects:{glucose:15,energy:17,hunger:-21,liver:13,muscle:10,insulin:2,fiber:4,sugar:0},organ:["Liver","Some absorbed glucose helps rebuild glycogen stores."]},
+    {icon:"🌮",title:"Black bean tacos with corn tortillas",desc:"Starch, fiber, and plant protein",effects:{glucose:17,energy:16,hunger:-19,liver:11,muscle:7,insulin:2,fiber:4,sugar:0},organ:["Small Intestine","Fiber from beans slows carbohydrate digestion and supports satiety."]},
+    {icon:"🍝",title:"Large bowl of white pasta",desc:"Large refined-starch portion",effects:{glucose:28,energy:16,hunger:-16,liver:11,muscle:8,insulin:4,fiber:1,sugar:0},organ:["Pancreas","A large refined-carbohydrate meal increases blood glucose and insulin demand."]},
+    {icon:"🥬",title:"Salad with grilled chicken only",desc:"Very low carbohydrate",effects:{glucose:-3,energy:9,hunger:-12,liver:-5,muscle:-3,insulin:0,fiber:2,sugar:0},organ:["Liver","With little carbohydrate available, glycogen replenishment is limited."]},
+    {icon:"🍚",title:"Vegetable stir-fry with brown rice",desc:"Whole grain with vegetables",effects:{glucose:16,energy:17,hunger:-18,liver:12,muscle:8,insulin:2,fiber:4,sugar:1},organ:["Small Intestine","Whole-grain fiber slows absorption while carbohydrate restores glycogen."]},
+    {icon:"🍗",title:"Fried chicken with biscuits and sweet tea",desc:"Refined starch and added sugar",effects:{glucose:32,energy:15,hunger:-15,liver:8,muscle:5,insulin:5,fiber:0,sugar:5},organ:["Pancreas","Sweet tea and refined biscuits create a strong glucose response."]},
+    {icon:"🥘",title:"Lentil curry with barley",desc:"Legumes, whole grain, and high fiber",effects:{glucose:14,energy:18,hunger:-21,liver:12,muscle:8,insulin:2,fiber:5,sugar:0},organ:["Small Intestine","Soluble fiber slows digestion and supports a gradual glucose rise."]},
+    {icon:"🍲",title:"Chicken noodle soup with crackers",desc:"Moderate refined starch",effects:{glucose:20,energy:14,hunger:-15,liver:9,muscle:5,insulin:3,fiber:1,sugar:0},organ:["Pancreas","Refined noodles and crackers digest relatively quickly into glucose."]}
+  ],
+  evening: [
+    {icon:"🍓",title:"Plain yogurt with berries",desc:"Natural sugar with protein",effects:{glucose:8,energy:6,hunger:-9,liver:4,muscle:2,insulin:1,fiber:1,sugar:0},organ:["Pancreas","A modest glucose rise requires a smaller insulin response."]},
+    {icon:"🍦",title:"Large ice cream sundae",desc:"High added sugar",effects:{glucose:30,energy:10,hunger:-10,liver:5,muscle:2,insulin:5,fiber:0,sugar:5},organ:["Pancreas","A large added-sugar load late in the day causes a strong insulin response."]},
+    {icon:"🍿",title:"Air-popped popcorn",desc:"Whole-grain carbohydrate with fiber",effects:{glucose:11,energy:6,hunger:-8,liver:5,muscle:2,insulin:1,fiber:2,sugar:0},organ:["Small Intestine","Whole-grain fiber slows glucose absorption and supports fullness."]},
+    {icon:"🍫",title:"Candy bar",desc:"High added sugar with little fiber",effects:{glucose:27,energy:9,hunger:-6,liver:4,muscle:2,insulin:4,fiber:0,sugar:5},organ:["Pancreas","Added sugar causes glucose and insulin to rise quickly."]},
+    {icon:"🍐",title:"Pear with a small handful of nuts",desc:"Natural sugar, fiber, and fat",effects:{glucose:9,energy:6,hunger:-10,liver:4,muscle:2,insulin:1,fiber:3,sugar:0},organ:["Small Intestine","Fiber and fat slow absorption and support satiety."]},
+    {icon:"🥣",title:"Sweetened cereal with milk",desc:"Refined grain and added sugar",effects:{glucose:24,energy:9,hunger:-8,liver:6,muscle:3,insulin:4,fiber:1,sugar:4},organ:["Pancreas","Added sugar and refined grain create a larger late-evening glucose rise."]},
+    {icon:"🌙",title:"No snack",desc:"Finish eating for the day",effects:{glucose:-5,energy:-2,hunger:5,liver:-4,muscle:0,insulin:0,fiber:0,sugar:0},organ:["Liver","Overnight, I will help maintain blood glucose by releasing stored glucose."]}
+  ]
+};
+
+const eventCases = [
   {
-    time:"7:00 AM",
-    title:"Morning Start",
-    prompt:"Your person is starting the day. Choose the first move.",
-    choices:[
-      {icon:"🥣",title:"Oatmeal, berries, and walnuts",desc:"High fiber, moderate carbohydrate, no added sugar",effects:{glucose:10,energy:14,hunger:-14,liver:10,muscle:4,insulin:1,fiber:3,sugar:0},organ:["Small Intestine","Fiber slows glucose absorption, so glucose rises more gradually."]},
-      {icon:"🥯",title:"Plain bagel",desc:"Refined starch with little fiber",effects:{glucose:24,energy:10,hunger:-7,liver:8,muscle:3,insulin:3,fiber:0,sugar:0},organ:["Pancreas","A rapid glucose rise creates a stronger insulin response."]},
-      {icon:"🍩",title:"Donut and sweetened coffee",desc:"Refined starch plus added sugar",effects:{glucose:32,energy:12,hunger:-6,liver:5,muscle:2,insulin:4,fiber:0,sugar:4},organ:["Pancreas","Added sugar and refined flour increase glucose quickly, so insulin demand rises."]},
-      {icon:"🚫",title:"Skip breakfast",desc:"No carbohydrate intake",effects:{glucose:-10,energy:-12,hunger:16,liver:-12,muscle:-2,insulin:0,fiber:0,sugar:0},organ:["Liver","I release stored glucose from glycogen to help maintain blood glucose."]}
-    ]
-  },
-  {
-    time:"10:15 AM",
-    title:"Midmorning Check",
-    prompt:"Hunger and focus are beginning to shift. Choose a snack or continue without one.",
-    choices:[
-      {icon:"🍎",title:"Apple with peanut butter",desc:"Natural sugar, fiber, and fat",effects:{glucose:9,energy:10,hunger:-12,liver:5,muscle:2,insulin:1,fiber:2,sugar:0},organ:["Small Intestine","Fiber slows the movement of glucose into the bloodstream."]},
-      {icon:"🥤",title:"Sugary energy drink",desc:"High added sugar and little satiety",effects:{glucose:29,energy:18,hunger:-3,liver:3,muscle:1,insulin:4,fiber:0,sugar:4},organ:["Pancreas","A large dose of liquid sugar increases glucose rapidly and requires more insulin."]},
-      {icon:"🥨",title:"Pretzels",desc:"Refined starch, low fiber",effects:{glucose:20,energy:9,hunger:-5,liver:6,muscle:2,insulin:3,fiber:0,sugar:0},organ:["Pancreas","Refined starch is digested quickly into glucose."]},
-      {icon:"⏭️",title:"Skip the snack",desc:"Wait until lunch",effects:{glucose:-8,energy:-9,hunger:12,liver:-8,muscle:-1,insulin:0,fiber:0,sugar:0},organ:["Liver","I continue breaking down glycogen to support blood glucose between meals."]}
-    ]
-  },
-  {
-    time:"12:45 PM",
-    title:"Lunch Decision",
-    prompt:"Choose a lunch that fits the day so far.",
-    choices:[
-      {icon:"🥗",title:"Bean and grain bowl",desc:"Beans, brown rice, vegetables, salsa",effects:{glucose:14,energy:18,hunger:-20,liver:12,muscle:6,insulin:2,fiber:4,sugar:0},organ:["Small Intestine","A mix of starch and fiber produces a steadier glucose response."]},
-      {icon:"🍕",title:"Two slices of cheese pizza",desc:"Refined crust with moderate fat",effects:{glucose:22,energy:14,hunger:-12,liver:8,muscle:4,insulin:3,fiber:1,sugar:0},organ:["Pancreas","The refined crust raises glucose, though fat slows digestion somewhat."]},
-      {icon:"🍟",title:"Burger, fries, and soda",desc:"Refined starch plus added sugar",effects:{glucose:34,energy:16,hunger:-14,liver:8,muscle:4,insulin:5,fiber:1,sugar:5},organ:["Pancreas","The soda and refined starch create a strong glucose and insulin response."]},
-      {icon:"🥪",title:"Whole-grain turkey sandwich",desc:"Whole grain bread, vegetables, and fruit",effects:{glucose:16,energy:16,hunger:-17,liver:10,muscle:5,insulin:2,fiber:3,sugar:0},organ:["Small Intestine","Whole grains and fruit fiber slow absorption and support satiety."]}
-    ]
-  },
-  {
-    time:"3:30 PM",
-    title:"Unexpected Event",
-    prompt:"A stressful task appears and your person has little time. Choose the response.",
+    time:"3:15 PM",
+    title:"Unexpected Schedule Change",
+    prompt:"A meeting or class runs late, and your person has very little time. Choose a response.",
     choices:[
       {icon:"🚶",title:"Take a 10-minute walk",desc:"Light activity and a mental reset",effects:{glucose:-8,energy:5,hunger:2,liver:-3,muscle:-5,insulin:0,fiber:0,sugar:0},organ:["Muscle","I use circulating glucose and some stored glycogen during movement."]},
       {icon:"🍪",title:"Grab two cookies",desc:"Quick carbohydrate and added sugar",effects:{glucose:24,energy:10,hunger:-5,liver:2,muscle:1,insulin:4,fiber:0,sugar:4},organ:["Pancreas","The added sugar raises glucose quickly, increasing insulin demand."]},
@@ -632,39 +664,110 @@ const scenes = [
     ]
   },
   {
-    time:"5:30 PM",
-    title:"Activity Choice",
-    prompt:"There is time for one activity before dinner.",
+    time:"3:30 PM",
+    title:"Coworker Celebration",
+    prompt:"A celebration appears with snacks and drinks. Choose how your person responds.",
     choices:[
-      {icon:"🏃",title:"High-intensity workout",desc:"Uses substantial muscle glycogen",effects:{glucose:-12,energy:-7,hunger:14,liver:-5,muscle:-18,insulin:0,fiber:0,sugar:0},organ:["Muscle","I rely heavily on stored glycogen during high-intensity activity."]},
-      {icon:"🏋️",title:"Resistance training",desc:"Moderate use of muscle glycogen",effects:{glucose:-8,energy:-4,hunger:10,liver:-3,muscle:-12,insulin:0,fiber:0,sugar:0},organ:["Muscle","I use stored glycogen to support repeated muscle contractions."]},
-      {icon:"🚶",title:"Easy walk",desc:"Light activity",effects:{glucose:-5,energy:2,hunger:5,liver:-2,muscle:-4,insulin:0,fiber:0,sugar:0},organ:["Muscle","I use a modest amount of circulating glucose and glycogen."]},
-      {icon:"🛋️",title:"Rest",desc:"No planned activity",effects:{glucose:2,energy:4,hunger:5,liver:-1,muscle:0,insulin:0,fiber:0,sugar:0},organ:["Liver","I continue helping maintain blood glucose between meals."]}
+      {icon:"🧁",title:"Cupcake and punch",desc:"Added sugar in food and beverage",effects:{glucose:30,energy:12,hunger:-7,liver:4,muscle:2,insulin:5,fiber:0,sugar:5},organ:["Pancreas","Two sources of added sugar create a rapid glucose rise."]},
+      {icon:"🍓",title:"Fruit and cheese",desc:"Natural sugar with fiber and protein",effects:{glucose:10,energy:9,hunger:-11,liver:5,muscle:2,insulin:1,fiber:2,sugar:0},organ:["Small Intestine","Fiber slows absorption while protein supports satiety."]},
+      {icon:"💧",title:"Water and no food",desc:"No carbohydrate intake",effects:{glucose:-6,energy:-4,hunger:8,liver:-5,muscle:0,insulin:0,fiber:0,sugar:0},organ:["Liver","I release stored glucose as time passes without food."]},
+      {icon:"🧁",title:"Half a cupcake with water",desc:"Smaller added-sugar portion",effects:{glucose:14,energy:7,hunger:-5,liver:3,muscle:1,insulin:2,fiber:0,sugar:2},organ:["Pancreas","A smaller portion produces a smaller glucose and insulin response."]}
     ]
   },
   {
-    time:"7:00 PM",
-    title:"Dinner Decision",
-    prompt:"Choose dinner based on the day’s energy and glycogen needs.",
+    time:"4:00 PM",
+    title:"Travel Delay",
+    prompt:"Traffic or transit delays the next meal. Choose what your person does with the available options.",
     choices:[
-      {icon:"🍛",title:"Chicken, quinoa, and roasted vegetables",desc:"Whole-grain carbohydrate and fiber",effects:{glucose:15,energy:17,hunger:-21,liver:13,muscle:10,insulin:2,fiber:4,sugar:0},organ:["Liver","Some absorbed glucose helps rebuild glycogen stores."]},
-      {icon:"🍝",title:"Large bowl of white pasta",desc:"Large refined-starch portion",effects:{glucose:28,energy:16,hunger:-16,liver:11,muscle:8,insulin:4,fiber:1,sugar:0},organ:["Pancreas","A large refined-carbohydrate meal increases blood glucose and insulin demand."]},
-      {icon:"🥬",title:"Salad with grilled chicken only",desc:"Very low carbohydrate",effects:{glucose:-3,energy:9,hunger:-12,liver:-5,muscle:-3,insulin:0,fiber:2,sugar:0},organ:["Liver","With little carbohydrate available, glycogen replenishment is limited."]},
-      {icon:"🌮",title:"Black bean tacos with corn tortillas",desc:"Starch, fiber, and plant protein",effects:{glucose:17,energy:16,hunger:-19,liver:11,muscle:7,insulin:2,fiber:4,sugar:0},organ:["Small Intestine","Fiber from beans slows carbohydrate digestion and supports satiety."]}
-    ]
-  },
-  {
-    time:"9:30 PM",
-    title:"Evening Choice",
-    prompt:"Your person is deciding whether to have an evening snack.",
-    choices:[
-      {icon:"🍓",title:"Plain yogurt with berries",desc:"Natural sugar with protein",effects:{glucose:8,energy:6,hunger:-9,liver:4,muscle:2,insulin:1,fiber:1,sugar:0},organ:["Pancreas","A modest glucose rise requires a smaller insulin response."]},
-      {icon:"🍦",title:"Large ice cream sundae",desc:"High added sugar",effects:{glucose:30,energy:10,hunger:-10,liver:5,muscle:2,insulin:5,fiber:0,sugar:5},organ:["Pancreas","A large added-sugar load late in the day causes a strong insulin response."]},
-      {icon:"🍿",title:"Air-popped popcorn",desc:"Whole-grain carbohydrate with fiber",effects:{glucose:11,energy:6,hunger:-8,liver:5,muscle:2,insulin:1,fiber:2,sugar:0},organ:["Small Intestine","Whole-grain fiber slows glucose absorption and supports fullness."]},
-      {icon:"🌙",title:"No snack",desc:"Finish eating for the day",effects:{glucose:-5,energy:-2,hunger:5,liver:-4,muscle:0,insulin:0,fiber:0,sugar:0},organ:["Liver","Overnight, I will help maintain blood glucose by releasing stored glucose."]}
+      {icon:"🥜",title:"Eat a small pack of nuts and raisins",desc:"Natural sugar with fat and fiber",effects:{glucose:11,energy:10,hunger:-12,liver:5,muscle:2,insulin:1,fiber:2,sugar:1},organ:["Small Intestine","Fiber and fat slow digestion and support longer fullness."]},
+      {icon:"🥤",title:"Buy a regular soda",desc:"Liquid added sugar",effects:{glucose:29,energy:15,hunger:-2,liver:3,muscle:1,insulin:5,fiber:0,sugar:5},organ:["Pancreas","Liquid sugar reaches the bloodstream quickly and creates high insulin demand."]},
+      {icon:"🚗",title:"Wait until dinner",desc:"Continue without food",effects:{glucose:-8,energy:-8,hunger:12,liver:-7,muscle:-1,insulin:0,fiber:0,sugar:0},organ:["Liver","I continue breaking down glycogen while the meal is delayed."]},
+      {icon:"🍘",title:"Eat a package of crackers",desc:"Refined starch with little fiber",effects:{glucose:20,energy:9,hunger:-6,liver:5,muscle:2,insulin:3,fiber:0,sugar:0},organ:["Pancreas","Refined crackers digest quickly into glucose."]}
     ]
   }
 ];
+
+let activeScenes = [];
+
+function shuffle(items){
+  const copy=[...items];
+  for(let i=copy.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [copy[i],copy[j]]=[copy[j],copy[i]];
+  }
+  return copy;
+}
+
+function weightedChoiceSet(pool, profile, count=4){
+  const preferred=[];
+  const general=[];
+  pool.forEach(item=>{
+    const audiences=item.audiences || ["All"];
+    if(audiences.includes(profile.role) || audiences.includes("All")){
+      preferred.push(item,item);
+    }else{
+      general.push(item);
+    }
+  });
+
+  const combined=shuffle([...preferred,...general]);
+  const unique=[];
+  const seen=new Set();
+  for(const item of combined){
+    if(!seen.has(item.title)){
+      unique.push(item);
+      seen.add(item.title);
+    }
+    if(unique.length===count) break;
+  }
+  return unique;
+}
+
+function generateCaseScenes(profile){
+  const event = shuffle(eventCases)[0];
+  return [
+    {
+      time:"7:00 AM",
+      title:"Morning Start",
+      prompt:`${profile.name} is starting the day. Choose the first move.`,
+      choices:weightedChoiceSet(choicePools.breakfast,profile,4)
+    },
+    {
+      time:"10:15 AM",
+      title:"Midmorning Check",
+      prompt:"Hunger and focus are beginning to shift. Choose a snack or continue without one.",
+      choices:weightedChoiceSet(choicePools.snack,profile,4)
+    },
+    {
+      time:"12:45 PM",
+      title:"Lunch Decision",
+      prompt:"Choose a lunch that fits the day so far.",
+      choices:weightedChoiceSet(choicePools.lunch,profile,4)
+    },
+    {
+      ...event,
+      choices:shuffle(event.choices).slice(0,4)
+    },
+    {
+      time:"5:30 PM",
+      title:"Activity Choice",
+      prompt:"There is time for one activity before dinner.",
+      choices:weightedChoiceSet(choicePools.activity,profile,4)
+    },
+    {
+      time:"7:00 PM",
+      title:"Dinner Decision",
+      prompt:"Choose dinner based on the day’s energy and glycogen needs.",
+      choices:weightedChoiceSet(choicePools.dinner,profile,4)
+    },
+    {
+      time:"9:30 PM",
+      title:"Evening Choice",
+      prompt:"Your person is deciding whether to have an evening snack.",
+      choices:weightedChoiceSet(choicePools.evening,profile,4)
+    }
+  ];
+}
 
 let currentProfile = null;
 let currentScene = 0;
@@ -747,12 +850,12 @@ function renderScene(){
   $("organBox").classList.remove("show");
   $("changePanel").classList.remove("show");
 
-  const scene=scenes[currentScene];
+  const scene=activeScenes[currentScene];
   $("sceneTime").textContent=scene.time;
   $("sceneTitle").textContent=scene.title;
   $("scenePrompt").textContent=scene.prompt;
   $("sceneNumber").textContent=currentScene+1;
-  $("progressBar").style.width=((currentScene)/scenes.length*100)+"%";
+  $("progressBar").style.width=((currentScene)/activeScenes.length*100)+"%";
 
   $("choiceGrid").innerHTML = scene.choices.map((c,i)=>`
     <button class="choice-card" data-index="${i}" aria-pressed="false">
@@ -822,7 +925,7 @@ function selectChoice(index,btn){
   btn.classList.add("selected");
   btn.setAttribute("aria-pressed","true");
 
-  const choice=scenes[currentScene].choices[index];
+  const choice=activeScenes[currentScene].choices[index];
   const before={...state};
   Object.entries(choice.effects).forEach(([k,v])=>{
     if(["insulin","fiber","sugar"].includes(k)) return;
@@ -834,8 +937,8 @@ function selectChoice(index,btn){
 
   const changeMagnitude = Math.abs(choice.effects.glucose)+Math.abs(choice.effects.energy)+Math.abs(choice.effects.hunger);
   state.history.push({
-    scene:scenes[currentScene].title,
-    time:scenes[currentScene].time,
+    scene:activeScenes[currentScene].title,
+    time:activeScenes[currentScene].time,
     choice:choice.title,
     organ:choice.organ[0],
     organMessage:choice.organ[1],
@@ -1005,6 +1108,7 @@ $("regenerateBtn").addEventListener("click",randomProfile);
 
 $("beginDayBtn").addEventListener("click",()=>{
   currentScene=0;
+  activeScenes=generateCaseScenes(currentProfile);
   state={glucose:55,energy:55,hunger:35,liver:70,muscle:65,insulinSpikes:0,fiber:0,addedSugar:0,history:[]};
   showScreen("simulationScreen");
   renderScene();
@@ -1013,7 +1117,7 @@ $("beginDayBtn").addEventListener("click",()=>{
 $("nextSceneBtn").addEventListener("click",()=>{
   if(selectedChoice===null) return;
   currentScene++;
-  if(currentScene<scenes.length){
+  if(currentScene<activeScenes.length){
     renderScene();
   }else{
     generateReport();
