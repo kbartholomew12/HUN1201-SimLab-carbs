@@ -436,7 +436,7 @@
 
     <div class="panel">
       <h3>What you will do</h3>
-      <p>Complete seven decision points, review organ feedback, and answer short reflection prompts. At the end, use the print button to save your personalized report as a PDF for Canvas.</p>
+      <p>Complete seven decision points, review organ feedback, and finish with one Nutrition Debrief. At the end, use the print button to save your personalized report as a PDF for Canvas.</p>
     </div>
   </section>
 
@@ -508,13 +508,7 @@
         <div class="organ-title" id="organTitle"></div>
         <div id="organMessage"></div>
       </div>
-
-      <div class="reflection-box">
-        <label for="quickReflection">Quick reflection: Why do you think your dashboard changed this way?</label>
-        <textarea id="quickReflection" maxlength="500" placeholder="Write 1–2 sentences."></textarea>
-      </div>
-
-      <div class="button-row">
+<div class="button-row">
         <button class="btn-secondary btn-disabled" id="nextSceneBtn" disabled>Continue</button>
       </div>
     </div>
@@ -524,6 +518,16 @@
     <div class="panel">
       <h2 id="reportTitle">Metabolism Report</h2>
       <div class="profile-grid" id="reportProfile"></div>
+    </div>
+
+    <div class="panel">
+      <h3>Instructor Snapshot</h3>
+      <div id="instructorSnapshot" class="report-grid"></div>
+    </div>
+
+    <div class="panel">
+      <h3>Metabolic Moment of the Day</h3>
+      <div id="metabolicMoment" class="score-card"></div>
     </div>
 
     <div class="panel">
@@ -537,30 +541,17 @@
     </div>
 
     <div class="panel print-page-break">
-      <h3>Final Reflection</h3>
-      <p class="small">Complete these responses before saving the report as a PDF.</p>
+      <h3>Nutrition Debrief</h3>
+      <p>Review your Instructor Snapshot and Metabolic Moment of the Day. Explain why this event produced the greatest metabolic response and how a different carbohydrate choice could have changed the outcome.</p>
+      <p class="small"><strong>Use at least two Module 3 concepts.</strong> Examples include blood glucose, insulin, glycogen, digestion, absorption, fiber, simple carbohydrates, complex carbohydrates, or added sugars. Recommended length: 150–250 words.</p>
 
       <label for="studentName"><strong>Student name</strong></label>
       <input type="text" id="studentName" placeholder="Enter your full name">
 
       <div style="margin-top:1rem">
-        <label for="final1"><strong>1. Which decision caused the greatest change in your metabolism? Explain why.</strong></label>
-        <textarea id="final1"></textarea>
-      </div>
-
-      <div style="margin-top:1rem">
-        <label for="final2"><strong>2. Which organ responded the most during your day? Use evidence from your report.</strong></label>
-        <textarea id="final2"></textarea>
-      </div>
-
-      <div style="margin-top:1rem">
-        <label for="final3"><strong>3. If you replayed the simulation, what one decision would you change? Predict how that change would affect blood glucose, glycogen, or hunger.</strong></label>
-        <textarea id="final3"></textarea>
-      </div>
-
-      <div style="margin-top:1rem">
-        <label for="final4"><strong>4. What surprised you most about your metabolic profile?</strong></label>
-        <textarea id="final4"></textarea>
+        <label for="nutritionDebrief"><strong>Your Nutrition Debrief</strong></label>
+        <textarea id="nutritionDebrief" maxlength="2500" placeholder="Use evidence from your personalized report and connect at least two carbohydrate concepts."></textarea>
+        <div class="small" id="wordCount" aria-live="polite">0 words</div>
       </div>
 
       <div class="button-row no-print">
@@ -739,7 +730,6 @@ function renderScene(){
   selectedChoice=null;
   $("nextSceneBtn").disabled=true;
   $("nextSceneBtn").classList.add("btn-disabled");
-  $("quickReflection").value="";
   $("organBox").classList.remove("show");
   $("changePanel").classList.remove("show");
 
@@ -835,7 +825,6 @@ function selectChoice(index,btn){
     choice:choice.title,
     organ:choice.organ[0],
     organMessage:choice.organ[1],
-    reflection:"",
     changeMagnitude,
     before:{
       glucose:before.glucose,
@@ -887,6 +876,79 @@ function generateReport(){
     ["Challenge",currentProfile.challenge]
   ].map(([a,b])=>`<div class="profile-item"><span class="label">${a}</span><span class="value">${b}</span></div>`).join("");
 
+  const largestGlucoseIncrease = state.history.reduce((best,h)=>{
+    const change = h.after.glucose - h.before.glucose;
+    return !best || change > best.change ? {...h,change} : best;
+  }, null);
+
+  const largestGlucoseDecrease = state.history.reduce((best,h)=>{
+    const change = h.after.glucose - h.before.glucose;
+    return !best || change < best.change ? {...h,change} : best;
+  }, null);
+
+  const largestHungerIncrease = state.history.reduce((best,h)=>{
+    const change = h.after.hunger - h.before.hunger;
+    return !best || change > best.change ? {...h,change} : best;
+  }, null);
+
+  const lowestGlycogenEvent = state.history.reduce((best,h)=>{
+    const value = Math.min(h.after.liver,h.after.muscle);
+    return !best || value < best.value ? {...h,value} : best;
+  }, null);
+
+  const highestEnergyEvent = state.history.reduce((best,h)=>{
+    const value = h.after.energy;
+    return !best || value > best.value ? {...h,value} : best;
+  }, null);
+
+  const organCounts = state.history.reduce((acc,h)=>{
+    acc[h.organ]=(acc[h.organ]||0)+1;
+    return acc;
+  },{});
+  const mostActiveOrgan = Object.entries(organCounts).sort((a,b)=>b[1]-a[1])[0]?.[0] || "Not determined";
+
+  const metabolicMoment = state.history.reduce((best,h)=>{
+    const magnitude =
+      Math.abs(h.after.glucose-h.before.glucose) +
+      Math.abs(h.after.energy-h.before.energy) +
+      Math.abs(h.after.hunger-h.before.hunger) +
+      Math.abs(h.after.liver-h.before.liver) +
+      Math.abs(h.after.muscle-h.before.muscle);
+    return !best || magnitude > best.magnitude ? {...h,magnitude} : best;
+  },null);
+
+  const snapshotItems = [
+    ["Simulation ID",simId],
+    ["Assigned Character",`${currentProfile.name} — ${currentProfile.role}`],
+    ["Largest Glucose Increase",`${largestGlucoseIncrease.time}: ${largestGlucoseIncrease.choice} (${largestGlucoseIncrease.change > 0 ? "+" : ""}${largestGlucoseIncrease.change})`],
+    ["Largest Glucose Decrease",`${largestGlucoseDecrease.time}: ${largestGlucoseDecrease.choice} (${largestGlucoseDecrease.change})`],
+    ["Largest Hunger Increase",`${largestHungerIncrease.time}: ${largestHungerIncrease.choice} (${largestHungerIncrease.change > 0 ? "+" : ""}${largestHungerIncrease.change})`],
+    ["Lowest Glycogen",`${lowestGlycogenEvent.time}: ${lowestGlycogenEvent.choice} (${Math.round(lowestGlycogenEvent.value)})`],
+    ["Highest Energy",`${highestEnergyEvent.time}: ${highestEnergyEvent.choice} (${Math.round(highestEnergyEvent.value)})`],
+    ["Most Active Organ",mostActiveOrgan]
+  ];
+
+  $("instructorSnapshot").innerHTML = snapshotItems.map(([label,value])=>`
+    <div class="score-card">
+      <span class="label">${label}</span>
+      <strong>${value}</strong>
+    </div>
+  `).join("");
+
+  const momentChanges = [
+    ["Blood glucose", metabolicMoment.after.glucose-metabolicMoment.before.glucose],
+    ["Energy", metabolicMoment.after.energy-metabolicMoment.before.energy],
+    ["Hunger", metabolicMoment.after.hunger-metabolicMoment.before.hunger],
+    ["Liver glycogen", metabolicMoment.after.liver-metabolicMoment.before.liver],
+    ["Muscle glycogen", metabolicMoment.after.muscle-metabolicMoment.before.muscle]
+  ].map(([label,change])=>`${label}: ${change > 0 ? "+" : ""}${change}`).join(" • ");
+
+  $("metabolicMoment").innerHTML = `
+    <strong>${metabolicMoment.time} — ${metabolicMoment.choice}</strong>
+    <p>${metabolicMoment.organMessage}</p>
+    <div class="small">${momentChanges}</div>
+  `;
+
   const scores=[
     ["Blood Glucose Stability",stability],
     ["Energy Consistency",energyConsistency],
@@ -914,7 +976,6 @@ function generateReport(){
         Liver glycogen ${Math.round(h.before.liver)} → ${Math.round(h.after.liver)};
         Muscle glycogen ${Math.round(h.before.muscle)} → ${Math.round(h.after.muscle)}
       </span><br>
-      <span class="small"><strong>Your quick reflection:</strong> ${h.reflection || "No response entered."}</span>
     </div>
   `).join("");
 
@@ -937,8 +998,6 @@ $("beginDayBtn").addEventListener("click",()=>{
 
 $("nextSceneBtn").addEventListener("click",()=>{
   if(selectedChoice===null) return;
-  const idx=state.history.length-1;
-  state.history[idx].reflection=$("quickReflection").value.trim();
   currentScene++;
   if(currentScene<scenes.length){
     renderScene();
@@ -947,11 +1006,23 @@ $("nextSceneBtn").addEventListener("click",()=>{
   }
 });
 
+$("nutritionDebrief").addEventListener("input",()=>{
+  const words = $("nutritionDebrief").value.trim().split(/\s+/).filter(Boolean).length;
+  $("wordCount").textContent = `${words} word${words===1 ? "" : "s"}`;
+});
+
 $("printBtn").addEventListener("click",()=>{
   const name=$("studentName").value.trim();
   if(!name){
     alert("Please enter your name before saving the report.");
     $("studentName").focus();
+    return;
+  }
+  const debrief = $("nutritionDebrief").value.trim();
+  const debriefWords = debrief.split(/\s+/).filter(Boolean).length;
+  if(debriefWords < 75){
+    alert("Please complete the Nutrition Debrief before saving the report. Aim for at least 75 words.");
+    $("nutritionDebrief").focus();
     return;
   }
   const firstProfileItem = $("reportProfile").querySelector(".profile-item .value");
