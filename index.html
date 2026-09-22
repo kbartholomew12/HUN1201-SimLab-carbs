@@ -335,6 +335,13 @@
 
   input[type="text"]{min-height:auto}
 
+  /* Printable mirror for long written responses.
+     Browsers often print only the visible portion of a textarea.
+     The mirror is ordinary page content, so it can expand across pages. */
+  .print-answer{
+    display:none;
+  }
+
   .timeline{
     display:grid;
     gap:.7rem;
@@ -398,9 +405,53 @@
     header,.no-print,#welcomeScreen,#profileScreen,#simulationScreen{display:none!important}
     #reportScreen{display:block!important}
     .container{max-width:none;margin:0;padding:0}
-    .panel{box-shadow:none;border:1px solid #999;break-inside:avoid}
-    textarea{border:1px solid #777;min-height:110px}
-    .print-page-break{break-before:page}
+
+    /* Allow long report panels to continue naturally onto another page.
+       Keeping an entire long panel together can cause clipping in some browsers. */
+    .panel{
+      box-shadow:none;
+      border:1px solid #999;
+      break-inside:auto;
+      page-break-inside:auto;
+    }
+
+    /* Keep smaller report elements together when practical. */
+    .profile-item,
+    .score-card,
+    .timeline-item,
+    .notice{
+      break-inside:avoid;
+      page-break-inside:avoid;
+    }
+
+    /* Do not print the actual textarea control. Browsers may print only the
+       visible scroll area of a textarea instead of the complete response. */
+    textarea.print-source{
+      display:none!important;
+    }
+
+    /* Print the response as normal flowing text so every line is included,
+       even when the answer continues onto another PDF page. */
+    .print-answer{
+      display:block!important;
+      width:100%;
+      min-height:110px;
+      margin-top:.45rem;
+      padding:.75rem;
+      border:1px solid #777;
+      border-radius:10px;
+      background:#fff;
+      white-space:pre-wrap;
+      overflow-wrap:anywhere;
+      word-break:break-word;
+      font:inherit;
+      line-height:1.5;
+      break-inside:auto;
+      page-break-inside:auto;
+    }
+
+    #wordCount{display:none!important}
+    .print-page-break{break-before:page;page-break-before:always}
   }
 </style>
 </head>
@@ -1124,10 +1175,43 @@ $("nextSceneBtn").addEventListener("click",()=>{
   }
 });
 
+function autoResizeTextarea(field){
+  field.style.height = "auto";
+  field.style.height = field.scrollHeight + "px";
+}
+
+function preparePrintableAnswers(){
+  document.querySelectorAll("textarea").forEach((field,index)=>{
+    if(!field.id){
+      field.id = `simlabTextarea${index+1}`;
+    }
+
+    field.classList.add("print-source");
+
+    let mirror = document.querySelector(`.print-answer[data-print-for="${field.id}"]`);
+    if(!mirror){
+      mirror = document.createElement("div");
+      mirror.className = "print-answer";
+      mirror.setAttribute("data-print-for",field.id);
+      field.insertAdjacentElement("afterend",mirror);
+    }
+
+    mirror.textContent = field.value.trim() || "No response entered.";
+  });
+}
+
+/* Make long answers easier for students to review on screen, too. */
+document.querySelectorAll("textarea").forEach(field=>{
+  field.addEventListener("input",()=>autoResizeTextarea(field));
+});
+
 $("nutritionDebrief").addEventListener("input",()=>{
   const words = $("nutritionDebrief").value.trim().split(/\s+/).filter(Boolean).length;
   $("wordCount").textContent = `${words} word${words===1 ? "" : "s"}`;
 });
+
+/* This also catches Ctrl+P / browser Print, not just the SimLab button. */
+window.addEventListener("beforeprint",preparePrintableAnswers);
 
 $("printBtn").addEventListener("click",()=>{
   const name=$("studentName").value.trim();
@@ -1145,6 +1229,8 @@ $("printBtn").addEventListener("click",()=>{
   }
   const firstProfileItem = $("reportProfile").querySelector(".profile-item .value");
   if(firstProfileItem) firstProfileItem.textContent=name;
+
+  preparePrintableAnswers();
   window.print();
 });
 
